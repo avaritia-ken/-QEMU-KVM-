@@ -2,33 +2,26 @@
 
 > Language: [中文](./cleanup.md) | **English**
 
-This document focuses on two questions:
-
-1. **Why this repository grows over time**
-2. **How to safely clean it up and reset it**
+Scope: space usage, cleanup commands, and reset checks.
 
 ---
 
-## 1. What usually takes the most space
-
-The biggest space consumers are usually:
+## 1. Main space consumers
 
 ### `iso/`
 
-This directory often stores:
+Typical contents:
 
 - Android / Linux / Windows installer ISOs
 - downloaded IMG / QCOW2 / VMDK / VHDX images
 - driver media
-- compressed archives such as `.zip`
+- archives such as `.zip`
 
-These files can easily be **hundreds of MB or several GB** each.
+These files are often hundreds of MB or several GB each.
 
 ### `.andvm/instances/*/disks/`
 
-This is where instance virtual disks live.
-
-Example:
+Stores instance virtual disks, for example:
 
 ```text
 .andvm/instances/android/disks/system.img
@@ -36,14 +29,12 @@ Example:
 
 ### `.andvm/backups/` / `.andvm/snapshots/` / `.andvm/templates/` / `.andvm/exports/`
 
-These may contain:
+Accumulates:
 
 - backups
 - snapshots
 - templates / golden images
 - exported packages
-
-Over time, they can accumulate a lot of data.
 
 ### `.build/`
 
@@ -55,16 +46,16 @@ Repo-local Python / uv environments.
 
 ---
 
-## 2. Distinguish “looks large” from “actually uses a lot”
+## 2. Check actual disk usage first
 
 Virtual disks are often **sparse files**.
 
-That means:
+So:
 
-- `ls -lh` may show something like `16G`
-- but `du -sh` may report far less actual disk usage
+- `ls -lh` may show `16G`
+- `du -sh` may report much less actual disk usage
 
-Useful commands:
+Commands:
 
 ```bash
 # actual disk usage
@@ -82,21 +73,17 @@ find . -type f -printf '%s %p\n' | sort -nr | head -30
 
 ---
 
-## 3. Recommended scripts
-
-This repository now provides two local cleanup helpers:
+## 3. Cleanup scripts
 
 ### 3.1 `cleanup-local.sh`
 
-Best for **targeted cleanup**.
-
-Use it to:
+Use:
 
 - remove repo-local uv / venv environments
 - remove instance virtual disks
 - keep instance configs
 
-Examples:
+Commands:
 
 ```bash
 # default: clean uv envs + all instance disks
@@ -114,14 +101,12 @@ Examples:
 
 ### 3.2 `reset-local.sh`
 
-Best for **broader reset workflows**.
-
-Use it to:
+Use:
 
 - do a lightweight reset
 - do a near-fresh full reset
 
-Examples:
+Commands:
 
 ```bash
 # default: lightweight reset
@@ -139,15 +124,13 @@ Examples:
 
 ### 3.3 `cleanup-artifacts.sh`
 
-Best for **targeted cleanup of installer images, exported packages, and snapshot directories**.
-
-Use it to:
+Use:
 
 - remove large image/archive files under `iso/`
 - remove exported packages under `.andvm/exports/`
 - remove snapshot directories under `.andvm/snapshots/`
 
-Examples:
+Commands:
 
 ```bash
 # default: clean iso + exports + snapshots
@@ -168,9 +151,9 @@ Examples:
 
 ---
 
-## 4. Difference between `cleanup-local.sh` and `reset-local.sh`
+## 4. Script differences
 
-| Tool | Best for | Default deletion scope | Keep instance configs? |
+| Tool | Use | Default deletion scope | Keep instance configs? |
 | --- | --- | --- | --- |
 | `cleanup-local.sh` | targeted space reclamation | uv envs, instance disks | Yes |
 | `cleanup-artifacts.sh` | clean images / exports / snapshots | `iso/`, `.andvm/exports/`, `.andvm/snapshots/` | Yes |
@@ -180,9 +163,9 @@ Examples:
 
 ---
 
-## 5. Recommended workflows
+## 5. Common patterns
 
-### 5.1 Reclaim space but keep configs
+### 5.1 Reclaim space and keep configs
 
 ```bash
 ./vm.sh stop-many all || true
@@ -192,22 +175,22 @@ Examples:
 rm -rf .build
 ```
 
-Good when:
+Use:
 
-- you want to reinstall a guest
-- you want to reclaim disk space
-- you want to keep instance names, ports, and configs
+- reinstall a guest
+- free disk space
+- keep instance names, ports, and configs
 
-### 5.2 Return close to a fresh clone
+### 5.2 Reset close to a fresh clone
 
 ```bash
 ./scripts/reset-local.sh --full --images --configs --force-stop
 ```
 
-Good when:
+Use:
 
-- you ran many experiments locally and want a clean slate
-- you no longer want to keep current instances or downloaded images
+- have accumulated many local experiments
+- no longer want to keep current instances or downloaded images
 
 ---
 
@@ -221,52 +204,50 @@ Example:
 ./vm.sh delete android
 ```
 
-This removes:
+Removes:
 
 - the instance directory
 - the instance config
 
-Whereas:
+By contrast:
 
 ```bash
 ./scripts/cleanup-local.sh --disks android
 ```
 
-removes only:
+Removes only:
 
 - that instance's disk files
 
-So:
+Use:
 
-- use `vm.sh delete` to remove an instance completely
-- use `cleanup-local.sh` to keep the config and only wipe disk data
+- `vm.sh delete` to remove an instance completely
+- `cleanup-local.sh` to keep the config and wipe only disk data
 
 ---
 
-## 7. Current GUI status
+## 7. GUI scope
 
-For now, cleanup / reset is best handled through the **CLI**:
+Cleanup / reset is still CLI-first:
 
 - `./scripts/cleanup-local.sh`
 - `./scripts/cleanup-artifacts.sh`
 - `./scripts/reset-local.sh`
 
-The GUI is currently better suited for:
+GUI covers:
 
 - creating / starting / stopping instances
 - editing configs
 - viewing status, logs, and the embedded console area
 
-So at the moment, **cleanup / reset remains CLI-first**.
-
 ---
 
-## 8. Safety recommendations
+## 8. Before running
 
-- always read the “deletion plan” before confirming
-- if unsure, start with `cleanup-local.sh` / `cleanup-artifacts.sh` before using `reset-local.sh`
-- `--full --images --configs` is a high-impact operation; only use it when you are sure you no longer need the images and named-instance configs
-- if you still want to keep named-instance configs, do not add `--configs` to `reset-local.sh --full`
+- read the deletion plan before confirming
+- if unsure, start with `cleanup-local.sh` / `cleanup-artifacts.sh`
+- `--full --images --configs` has the largest impact; only run it when you no longer need the images and configs
+- skip `--configs` to keep named-instance configs
 
 ---
 

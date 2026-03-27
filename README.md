@@ -1,7 +1,8 @@
 # OmniVM
 
-> 一个基于 **QEMU/KVM** 的本地虚拟机管理项目，默认面向 **Android-x86**，同时支持通过自定义 **ISO / IMG / QCOW2 / RAW / VMDK / VDI / VHD(X)** 等镜像管理 **Linux / Windows x86_64** 客户机。  
-> 项目以 **Shell 脚本** 为核心，不依赖 Docker，并提供一个基于 **Qt Widgets + Qt WebEngine** 的桌面管理器。
+一个基于 **QEMU/KVM** 的本地虚拟机管理项目，默认面向 **Android-x86**，也支持通过 **ISO / IMG / QCOW2 / RAW / VMDK / VDI / VHD(X)** 等镜像管理 **Linux / Windows x86_64** 客户机。
+
+仓库以 **Shell 脚本** 为主，附带一个基于 **Qt Widgets + Qt WebEngine** 的桌面管理器。
 
 **文档语言：** [中文](./README.md) | [English](./README.en.md)
 
@@ -10,13 +11,13 @@
 ## 目录
 
 - [文档导航](#文档导航)
-- [项目定位](#项目定位)
+- [项目概览](#项目概览)
 - [主要特性](#主要特性)
 - [当前默认镜像](#当前默认镜像)
 - [运行环境与依赖](#运行环境与依赖)
 - [项目结构](#项目结构)
 - [架构图与流程图](#架构图与流程图)
-- [启动入口说明](#启动入口说明)
+- [启动入口](#启动入口)
 - [快速开始：默认 Android-x86](#快速开始默认-android-x86)
 - [多实例 CLI 管理](#多实例-cli-管理)
 - [本地清理：uv 环境与虚拟磁盘](#本地清理uv-环境与虚拟磁盘)
@@ -28,55 +29,51 @@
 - [运行数据与目录说明](#运行数据与目录说明)
 - [空间清理与重置项目](#空间清理与重置项目)
 - [详细清理文档](./docs/cleanup.md)
-- [开源发布准备](#开源发布准备)
-- [开源发布文档](./docs/open-source.md)
 - [许可证](./LICENSE)
-- [二次开发与贡献建议](#二次开发与贡献建议)
+- [开发说明](#开发说明)
 - [常见问题](#常见问题)
 
 ---
 
 ## 文档导航
 
-如果你是第一次进入这个项目，建议按下面顺序阅读：
+按任务看：
 
-1. **只想先跑起来**：看 [快速开始：默认 Android-x86](#快速开始默认-android-x86)
-2. **想管理多个实例**：看 [多实例 CLI 管理](#多实例-cli-管理)
-3. **想跑 Linux / Windows**：看 [Linux / Windows 使用示例](#linux--windows-使用示例)
-4. **想直接用图形界面**：看 [Qt 桌面端](#qt-桌面端)
-5. **想改配置 / 二开**：看 [配置说明](#配置说明) 和 [二次开发与贡献建议](#二次开发与贡献建议)
-6. **想看截图资源规范**：看 [`docs/screenshots.md`](./docs/screenshots.md)
-7. **想清理空间 / 重置项目**：看 [空间清理与重置项目](#空间清理与重置项目) 或 [`docs/cleanup.md`](./docs/cleanup.md)
-8. **想上传 GitHub 开源**：看 [开源发布准备](#开源发布准备) 或 [`docs/open-source.md`](./docs/open-source.md)
+- 默认 Android-x86：[快速开始：默认 Android-x86](#快速开始默认-android-x86)
+- 多实例管理：[多实例 CLI 管理](#多实例-cli-管理)
+- Linux / Windows：[Linux / Windows 使用示例](#linux--windows-使用示例)
+- Qt 桌面端：[Qt 桌面端](#qt-桌面端)
+- 配置与开发：[配置说明](#配置说明) / [开发说明](#开发说明)
+- 截图规则：[`docs/screenshots.md`](./docs/screenshots.md)
+- 清理与重置：[空间清理与重置项目](#空间清理与重置项目) / [`docs/cleanup.md`](./docs/cleanup.md)
 
 ---
 
-## 项目定位
+## 项目概览
 
-`OmniVM` 适合这些场景：
+用途：
 
-- 在 **Linux 宿主机** 上快速拉起 Android-x86 虚拟机
-- 用同一套脚本管理多个 Android / Linux / Windows 实例
-- 为 Android 自动化、APK 安装、调试、回归测试提供本地虚拟环境
-- 需要一个比纯命令行更直观的 **Qt 图形管理器**
-- 希望保留 shell 可编排能力，方便继续二次开发
+- 在 **Linux 宿主机** 上启动 Android-x86 虚拟机
+- 用同一套脚本管理 Android / Linux / Windows 实例
+- 为 APK 安装、调试、自动化测试提供本地虚拟环境
+- 附带可选的 **Qt 图形管理器**
 
-当前项目的核心假设是：
+前提：
 
 - 宿主机为 **Linux**
-- 主要运行目标为 **x86_64 QEMU**（默认 `qemu-system-x86_64`）
-- 优先使用 **KVM**，不可用时自动回退 **TCG**
-- 不使用 Docker，直接由本机脚本启动 QEMU
+- 默认目标为 **x86_64 QEMU**（`qemu-system-x86_64`）
+- 优先使用 **KVM**，不可用时回退 **TCG**
+- 不使用 Docker，由本机脚本直接启动 QEMU
 
-> 说明：Qt 创建向导里可以看到一些 ARM64 相关硬件占位项，但当前脚本启动链路仍以 **x86_64** 为主，ARM64 启动流程尚未接通。
+> Qt 创建向导里能看到一些 ARM64 占位项，但当前启动链路仍以 **x86_64** 为主，ARM64 还没接通。
 
 ---
 
 ## 主要特性
 
-### Shell / CLI 能力
+### CLI / Shell
 
-- 一键启动默认实例：`sh start.sh`
+- 启动默认实例：`sh start.sh`
 - 自动检查并下载默认 Android-x86 ISO
 - 自动创建虚拟磁盘
 - 支持 `live / install / run / auto` 多种启动方式
@@ -84,7 +81,7 @@
 - 备份 / 恢复
 - 快照 / 恢复 / 删除
 - 模板（金盘）制作、从模板批量创建实例
-- 本地清理：一键删除仓库内 uv 环境与实例虚拟磁盘
+- 本地清理：删除仓库内 uv 环境与实例虚拟磁盘
 - 导入现有磁盘镜像为实例主系统盘（`img / raw / qcow2 / vmdk / vdi / vhd / vhdx`）
 - 支持将实例导出/打包为 `tar / tar.gz`，并导入为新实例
 - 导出实例包时支持指定格式与压缩等级
@@ -92,7 +89,7 @@
 - 运行状态与资源指标查看
 - 配置项在线修改（`vm.sh config-set`）
 
-### 虚拟机能力
+### 虚拟机
 
 - 支持客户机类型：`android` / `linux` / `windows`
 - 支持虚拟硬件档位：
@@ -108,7 +105,7 @@
 - 安装介质不只支持 ISO，也支持 `img / raw / qcow2 / vmdk / vdi / vhd / vhdx`
 - 支持基于宿主机容量与已运行实例的 **CPU / 内存资源保护策略**
 
-### Qt 桌面端能力
+### Qt 桌面端
 
 - 实例列表、搜索、筛选
 - 创建实例 / 创建向导 / 导入现有磁盘镜像 / 克隆 / 模板创建
@@ -130,7 +127,7 @@
 
 ## 当前默认镜像
 
-仓库当前默认推荐的 Android 安装镜像为：
+默认 Android 安装镜像：
 
 - 文件：`iso/android-x86_64-9.0-r2.iso`
 - 来源：Android-x86 9.0-r2
@@ -154,10 +151,10 @@
 | --- | --- | --- |
 | `bash` | 必须 | 所有主脚本均基于 bash |
 | `qemu-system-x86_64` | 必须 | 实际启动虚拟机 |
-| `qemu-img` | 推荐 | 用于创建 `qcow2` 磁盘；缺失时会回退为 `truncate` 创建稀疏 raw 磁盘 |
+| `qemu-img` | 常用 | 用于创建 `qcow2` 磁盘；缺失时会回退为 `truncate` 创建稀疏 raw 磁盘 |
 | `make` | 可选 | 便于使用 `make doctor / make download / make gui` |
-| `python3` | 推荐 / 部分功能必需 | `vm.sh create / rename / config-set` 等配置写入依赖 Python；GUI 的 noVNC 本地静态服务也会用到 |
-| `adb` | Android 相关功能推荐 | 用于 `make adb`、`vm.sh adb`、APK 安装、Android 客户机指标采集 |
+| `python3` | 常用 / 部分命令必需 | `vm.sh create / rename / config-set` 等配置写入依赖 Python；GUI 的 noVNC 本地静态服务也会用到 |
+| `adb` | Android 功能常用 | 用于 `make adb`、`vm.sh adb`、APK 安装、Android 客户机指标采集 |
 
 ### 可选依赖
 
@@ -171,7 +168,7 @@
 
 ### Qt 桌面端额外依赖
 
-如果要使用 GUI，需要额外准备：
+GUI 额外依赖：
 
 - `qmake6` 或 `qmake`
 - Qt 模块：
@@ -180,7 +177,7 @@
   - `Qt WebEngine`
   - `Qt WebEngineWidgets`
 
-GUI 构建入口：
+构建入口：
 
 ```bash
 sh gui.sh
@@ -253,7 +250,7 @@ flowchart LR
     I --> N[日志 / PID / QMP / QGA]
 ```
 
-### 默认一键启动流程
+### 默认启动流程
 
 ```mermaid
 flowchart TD
@@ -286,22 +283,20 @@ flowchart LR
 
 ---
 
-## 启动入口说明
+## 启动入口
 
-项目里有 4 个常用入口：
+常用入口有 4 个。
 
 ### 1) `sh start.sh`
 
-最适合日常使用。
+默认入口。
 
 ```bash
 sh start.sh
 ```
 
-行为：
-
-1. 如果传入参数：等价于 `./vm.sh up <实例名>`
-2. 如果不传参数：调用 `run.sh`，执行一键启动逻辑
+- 带参数时，等价于 `./vm.sh up <实例名>`
+- 不带参数时，调用 `run.sh`
 
 例如：
 
@@ -317,13 +312,13 @@ sh start.sh work
 
 ### 2) `sh run.sh`
 
-更偏底层的一键启动脚本。它会按以下顺序自动选择配置：
+默认实例的底层启动脚本。配置选择顺序：
 
 1. `configs/default.env`
-2. 如果 `configs/instances/` 下 **只有一个** `.env` 实例配置，则使用该实例
+2. `configs/instances/` 下 **只有一个** `.env` 时，用该实例
 3. 否则回退到 `configs/android-x86.env`
 
-然后会自动执行：
+流程：
 
 - 检查默认安装镜像是否存在
 - 缺失时尝试自动下载 Android-x86 ISO
@@ -332,11 +327,11 @@ sh start.sh work
 
 ### 3) `./vm.sh`
 
-多实例与高级操作总入口，适合显式指定实例名、做批量管理、模板/备份/快照等。
+多实例与高级操作入口：创建、批量管理、备份、快照、模板。
 
 ### 4) `make`
 
-`Makefile` 提供了最常用的快捷命令：
+常用快捷命令：
 
 ```bash
 make doctor
@@ -354,8 +349,6 @@ make gui
 make clean-local
 make clean-artifacts
 make reset-local
-make prepare-open-source
-make check-open-source
 ```
 
 ---
@@ -374,13 +367,13 @@ make doctor
 ./scripts/doctor.sh configs/android-x86.env
 ```
 
-### 第 2 步：一键启动
+### 第 2 步：启动
 
 ```bash
 sh start.sh
 ```
 
-脚本会自动：
+流程：
 
 1. 检查 `iso/android-x86_64-9.0-r2.iso` 是否存在
 2. 不存在时自动尝试下载
@@ -389,7 +382,7 @@ sh start.sh
 
 ### 第 3 步：首次安装 Android-x86
 
-如果虚拟机还没有安装系统，通常按以下流程：
+首次安装流程：
 
 1. 在启动菜单里选择 `Installation - Install Android-x86 to harddisk`
 2. 选择虚拟磁盘分区
@@ -445,7 +438,7 @@ make status
 | 克隆实例 | `./vm.sh clone work2 default` |
 | 查看详情 | `./vm.sh details work` |
 | 修改配置 | `./vm.sh config-set work KEY=VALUE ...` |
-| 一键优化单实例资源 | `./vm.sh optimize work` |
+| 优化单实例资源 | `./vm.sh optimize work` |
 | 批量优化资源 | `./vm.sh optimize-many work work2` / `./vm.sh optimize-many all` |
 | 启动实例 | `./vm.sh up work` |
 | 后台启动 | `./vm.sh up-bg work` |
@@ -469,18 +462,18 @@ make status
 
 ### 本地清理：uv 环境与虚拟磁盘
 
-如果你在开发 / 调试过程中，希望快速回收本地环境占用，可以使用：
+用于回收本地环境占用：
 
 ```bash
 ./scripts/cleanup-local.sh
 ```
 
-该脚本主要用于两类清理：
+会处理两类内容：
 
 - 删除仓库内的 **uv / Python 虚拟环境目录**：`.venv` / `venv` / `.uv`
 - 删除实例目录下的 **虚拟磁盘文件**（通常是 `.andvm/instances/<实例名>/disks/*`）
 
-常见示例：
+常用示例：
 
 ```bash
 # 查看帮助
@@ -503,10 +496,6 @@ make status
 
 # make 入口
 make clean-local
-make clean-artifacts
-make reset-local
-make prepare-open-source
-make check-open-source
 ```
 
 参数说明：
@@ -515,7 +504,7 @@ make check-open-source
 | --- | --- |
 | `--uv` | 只清理仓库内的 `.venv` / `venv` / `.uv` 目录 |
 | `--disks` | 只清理实例虚拟磁盘 |
-| `--force-stop` | 如果实例正在运行，则先停止实例再删磁盘 |
+| `--force-stop` | 运行中实例先停机再删磁盘 |
 | `-y`, `--yes` | 跳过确认提示，直接执行 |
 | `[实例名...]` | 指定只清理这些实例的磁盘；不传则处理全部已配置实例 |
 
@@ -523,7 +512,7 @@ make check-open-source
 
 - 默认会先展示“计划删除”的路径，确认后才真正执行
 - `-y` / `--yes` 可跳过确认
-- 如果目标实例正在运行，删除磁盘前需要先停止；可用 `--force-stop` 自动先停机
+- 实例在运行时，可用 `--force-stop` 自动先停机再删磁盘
 - 该脚本只允许删除 **仓库内部路径**，不会删除系统级 Python、全局 uv cache 或仓库外目录
 - 该脚本只删除 **虚拟环境目录** 与 **虚拟磁盘文件**，**不会**删除：
   - 实例配置文件
@@ -536,24 +525,24 @@ make check-open-source
 - `./vm.sh delete <实例名>`：删除整个实例目录和实例配置
 - `./scripts/cleanup-local.sh --disks <实例名>`：只删除该实例磁盘，配置仍保留
 
-因此，如果你只是想“清空系统盘后重新装系统”，更适合用 `cleanup-local.sh`；  
-如果你是想把实例彻底删掉，则用 `vm.sh delete` / `delete-force`。
+清空系统盘后重装，用 `cleanup-local.sh`。  
+删除整个实例和配置，用 `vm.sh delete` / `delete-force`。
 
 ### 定向清理：镜像 / 导出包 / 快照
 
-如果你主要想回收下面这些内容：
+用于清理：
 
 - `iso/` 下的大镜像 / 压缩包
 - `.andvm/exports/` 导出包
 - `.andvm/snapshots/` 快照目录
 
-可以使用：
+命令：
 
 ```bash
 ./scripts/cleanup-artifacts.sh
 ```
 
-常见示例：
+常用示例：
 
 ```bash
 # 默认：清理 iso + exports + snapshots
@@ -567,9 +556,12 @@ make check-open-source
 
 # 只清理某个实例的快照目录
 ./scripts/cleanup-artifacts.sh --snapshots android
+
+# make 入口
+make clean-artifacts
 ```
 
-更详细的说明见：[`docs/cleanup.md`](./docs/cleanup.md)
+详细说明见：[`docs/cleanup.md`](./docs/cleanup.md)
 
 ### 备份 / 快照 / 模板
 
@@ -596,7 +588,7 @@ make check-open-source
 
 ### 导出 / 打包 / 迁移实例
 
-如果你希望把一个实例打成可迁移的包，可以使用：
+导出实例包：
 
 ```bash
 ./vm.sh export work
@@ -608,7 +600,7 @@ make check-open-source
 .andvm/exports/work-时间戳.tar.gz
 ```
 
-也可以显式指定输出文件：
+指定输出文件：
 
 ```bash
 ./vm.sh export work ./release/work-lab.tar.gz
@@ -616,7 +608,7 @@ make check-open-source
 ./vm.sh package work ./release/work-lab.tar
 ```
 
-如果你想显式控制格式或压缩等级，也可以写：
+指定格式或压缩等级：
 
 ```bash
 ./vm.sh export work FORMAT=tar
@@ -639,7 +631,7 @@ make check-open-source
   MEMORY_MIB=2048
 ```
 
-导入时会自动：
+流程：
 
 1. 创建一个新的实例名与实例目录
 2. 重新分配 `ADB_HOST_PORT` / `VNC_DISPLAY`
@@ -647,7 +639,7 @@ make check-open-source
 4. 应用包内的可移植配置
 5. 再叠加你命令行里传入的 `KEY=VALUE` 覆盖项
 
-补充说明：
+说明：
 
 - 导出前实例必须处于停止状态
 - 实例包默认只打包 **主系统盘**，不会自动把外部安装 ISO 一起打进去
@@ -657,7 +649,7 @@ make check-open-source
 
 ### 导入已有磁盘镜像为主系统盘
 
-如果你手上的不是安装 ISO，而是已经可引导的：
+已有可引导镜像时：
 
 - `img`
 - `raw`
@@ -667,7 +659,7 @@ make check-open-source
 - `vhd`
 - `vhdx`
 
-并且你希望它直接成为实例自己的 **主系统盘**，推荐使用：
+导入为实例 **主系统盘**：
 
 ```bash
 ./vm.sh import-disk ubuntu-cloud iso/noble-server-cloudimg-amd64.img \
@@ -678,7 +670,7 @@ make check-open-source
   MEMORY_MIB=2048
 ```
 
-它会自动：
+流程：
 
 1. 创建实例配置和端口分配
 2. 把源镜像复制/转换到该实例自己的 `system.img`
@@ -686,12 +678,12 @@ make check-open-source
 4. 推断并写入 `DISK_SIZE_GIB`
 5. 写入 `DISK_IMAGE_FORMAT`
 
-补充说明：
+说明：
 
 - 若宿主机有 `qemu-img`，导入时会优先转成 `qcow2`
 - 若没有 `qemu-img`，则只支持直接导入 `raw / img`
 - 原始镜像文件不会被就地修改
-- 如果想走向导链路，也可以使用：
+- 向导方式：
 
 ```bash
 ./vm.sh create-wizard ubuntu-cloud import iso/noble-server-cloudimg-amd64.img \
@@ -724,11 +716,11 @@ RESOURCE_POLICY_MODE=auto
 
 含义：
 
-- 如果本次请求仍在安全预算内：按配置原值启动
-- 如果超出安全预算：自动下调本次启动时的 `CPU_CORES` / `MEMORY_MIB`
-- 原始配置文件不会被强制改写，但运行时元数据里会记录“请求值”和“实际启动值”
+- 未超预算：按配置值启动
+- 超预算：自动下调本次启动时的 `CPU_CORES` / `MEMORY_MIB`
+- 原配置文件不强制改写；运行时元数据会记录“请求值”和“实际启动值”
 
-如果你希望把“推荐值”直接回写到配置文件，避免之后多开时反复触发自动下调，可以执行：
+写回当前优化值：
 
 ```bash
 ./vm.sh optimize work
@@ -736,7 +728,7 @@ RESOURCE_POLICY_MODE=auto
 ./vm.sh optimize-many all
 ```
 
-如果你想检查某个实例当前是“配置多少、请求多少、实际会起多少”，可以执行：
+查看配置值 / 请求值 / 实际启动值：
 
 ```bash
 ./vm.sh details work
@@ -751,9 +743,9 @@ RESOURCE_POLICY_MODE=auto
 
 ### 关于 `default` 实例
 
-- 如果存在 `configs/default.env`，则它代表默认实例
+- 存在 `configs/default.env` 时，它就是默认实例
 - `default` 不能重命名
-- `default` 可以删除
+- `default` 支持删除
 - 不显式写实例名时，很多命令会默认指向 `default`
 
 ---
@@ -762,7 +754,7 @@ RESOURCE_POLICY_MODE=auto
 
 虽然项目默认面向 Android-x86，但脚本层已经支持 Linux / Windows 的安装 ISO、Live 镜像，以及现成的磁盘镜像文件。
 
-如果你的目标是“**把镜像作为只读安装/Live 介质挂载**”，请设置：
+把镜像作为只读安装 / Live 介质挂载时，设置：
 
 ```bash
 INSTALL_MEDIA_PATH=你的镜像文件
@@ -770,7 +762,7 @@ INSTALL_MEDIA_PATH=你的镜像文件
 INSTALL_MEDIA_TYPE=disk
 ```
 
-如果你的目标是“**把现有镜像直接作为实例主系统盘导入**”，优先使用：
+把现有镜像导入为实例主系统盘时，优先使用：
 
 ```bash
 ./vm.sh import-disk <实例名> <磁盘镜像路径> [KEY=VALUE...]
@@ -809,11 +801,11 @@ iso/ubuntu-24.04-desktop-amd64.iso
 ./vm.sh up ubuntu24
 ```
 
-> 如果希望 `vm.sh metrics ubuntu24` 显示更完整的客户机网络 / 内存 / 进程指标，请在客户机中安装并启动 `qemu-guest-agent`。
+> Linux / Windows 想拿到更完整的网络 / 内存 / 进程指标：在客户机里安装并启动 `qemu-guest-agent`。
 
 ### 示例 2：导入现有 Ubuntu Cloud Image / QCOW2 镜像
 
-如果你已经有一个可直接启动的云镜像或系统盘镜像：
+已有可直接启动的云镜像或系统盘镜像时：
 
 ```bash
 ./vm.sh import-disk ubuntu-cloud iso/noble-server-cloudimg-amd64.img \
@@ -830,13 +822,13 @@ iso/ubuntu-24.04-desktop-amd64.iso
 ./vm.sh up ubuntu-cloud
 ```
 
-如果导入的是 `qcow2` / `vmdk` / `vhdx` 等格式，建议宿主机安装 `qemu-img`，这样脚本会自动转换为实例自己的 `qcow2` 主盘。
+导入 `qcow2` / `vmdk` / `vhdx` 等格式时，宿主机装 `qemu-img` 更方便；脚本会转成实例自己的 `qcow2` 主盘。
 
 ### 示例 3：创建 Windows 实例
 
 先将 Windows ISO 放到 `iso/` 目录。
 
-如果想使用 **更简单的安装方式**，可以先走 `IDE` 磁盘接口：
+安装阶段想少折腾时，可先用 `IDE` 磁盘接口：
 
 ```bash
 ./vm.sh create win10 \
@@ -856,7 +848,7 @@ iso/ubuntu-24.04-desktop-amd64.iso
 ./vm.sh install win10
 ```
 
-如果你想使用 **VirtIO** 磁盘以获得更好的性能，请额外把 `virtio-win*.iso` 放到 `iso/` 目录，脚本会在 Windows 安装场景中自动尝试挂载该驱动盘。
+使用 **VirtIO** 磁盘时，把 `virtio-win*.iso` 放到 `iso/` 目录，安装场景会自动尝试挂载驱动盘。
 
 ### Guest Agent 说明
 
@@ -884,8 +876,8 @@ sh gui.sh
 make gui
 ```
 
-> 说明：**清理 / 重置** 相关能力当前仍建议使用 CLI 脚本完成，例如
-> `./scripts/cleanup-local.sh`、`./scripts/cleanup-artifacts.sh` 与 `./scripts/reset-local.sh`。
+> 清理 / 重置 仍通过 CLI 完成，例如：
+> `./scripts/cleanup-local.sh`、`./scripts/cleanup-artifacts.sh`、`./scripts/reset-local.sh`。
 
 构建输出目录：
 
@@ -899,7 +891,7 @@ Qt 工程目录：
 apps/desktop-qt/
 ```
 
-### GUI 提供的能力
+### GUI 功能
 
 - 实例列表、搜索、状态筛选
 - 创建实例 / 导入现有磁盘镜像 / 克隆实例 / 从模板创建 / 批量从模板创建
@@ -918,8 +910,8 @@ apps/desktop-qt/
   - 分辨率 / 显示方式 / 压缩质量
   - ADB / 端口转发 / GPU
   - 加速模式
-- 配置区实时显示资源建议卡，可看到宿主机预算、当前请求值、预测启动值
-- 支持“**一键优化资源**”按钮，直接把推荐 CPU / 内存回写到实例配置
+- 配置区实时显示宿主机预算、当前请求值、预测启动值
+- “**优化资源**”按钮可直接把优化后的 CPU / 内存值回写到实例配置
 - 单实例启动前会做资源风险确认；批量启动前会先做累计预算预检
 - 查看状态页、运行日志、串口日志
 - 打开实例目录、日志文件
@@ -929,24 +921,18 @@ apps/desktop-qt/
 - 安装 APK / 批量安装 APK
 - 中英文界面切换
 
-### 当前未直接支持的操作
+### CLI 优先的操作
 
-当前 GUI 主要面向**实例管理与运行控制**，以下操作仍建议通过 CLI 完成：
+这些操作仍走 CLI：
 
 - 仓库级清理 / 重置：
   - `./scripts/cleanup-local.sh`
   - `./scripts/cleanup-artifacts.sh`
   - `./scripts/reset-local.sh`
-- 批量清理 `iso/` 大镜像、`.andvm/exports/` 导出包、`.andvm/snapshots/` 快照目录
-- 仓库环境检查与下载类操作：
+- 环境检查与下载：
   - `make doctor`
   - `make download`
 - 把仓库恢复到接近 fresh clone 的状态
-
-也就是说：
-
-- **创建 / 启动 / 停止 / 配置 / 备份 / 快照 / 模板 / 导入导出实例包**：GUI 适合
-- **仓库级维护 / 空间清理 / 全量重置**：CLI 仍然更适合
 
 ### 内嵌控制区说明
 
@@ -956,7 +942,7 @@ GUI 启动实例时会优先尝试：
 2. 使用 QEMU 的 VNC WebSocket 输出
 3. 在 Qt 右侧通过 **noVNC + Qt WebEngine** 显示控制画面
 
-如果失败，则自动回退为：
+失败时回退到：
 
 - 原生 QEMU 窗口
 - 或仅保留右侧日志 / 状态展示
@@ -974,7 +960,7 @@ GUI 会按以下顺序查找 noVNC 资源：
 
 ### xdotool 说明
 
-如果 noVNC 方式不可用，GUI 还可以尝试自动捕获外部 QEMU 窗口嵌入右侧区域；这一步依赖：
+noVNC 不可用时，GUI 还能尝试捕获外部 QEMU 窗口嵌入右侧；依赖：
 
 ```bash
 xdotool
@@ -986,7 +972,7 @@ xdotool
 
 ## 界面截图
 
-下面这些截图已经可以直接在 GitHub README 中展示：
+README 直接展示的截图：
 
 更完整的截图清单与命名规范见：[`docs/screenshots.md`](./docs/screenshots.md)
 
@@ -1142,13 +1128,13 @@ configs/default.env
 
 - `*.iso` 会按 **光驱介质** 挂载
 - 上述磁盘镜像会按 **可引导磁盘介质** 挂载
-- 如果某些镜像类型判断不符合预期，可以手动设置：
+- 类型判断不符合预期时，可手动设置：
 
 ```bash
 ./vm.sh config-set work INSTALL_MEDIA_TYPE=disk
 ```
 
-如果你完全不想在启动时挂载安装介质，可以设置：
+启动时不挂载安装介质时，可设置：
 
 ```bash
 ./vm.sh config-set work INSTALL_MEDIA_PATH=-
@@ -1160,11 +1146,11 @@ configs/default.env
 - `off`
 - `disabled`
 
-如果你的目标是把现有磁盘镜像直接变成该实例的主系统盘，请优先使用 `./vm.sh import-disk ...`，而不是只设置 `INSTALL_MEDIA_PATH`。
+把现有磁盘镜像变成实例主系统盘时，优先使用 `./vm.sh import-disk ...`，不要只设置 `INSTALL_MEDIA_PATH`。
 
 ### 通过 CLI 修改配置
 
-可以直接编辑 `.env`，也可以通过：
+改配置可直接编辑 `.env`，或执行：
 
 ```bash
 ./vm.sh config-set work CPU_CORES=6 MEMORY_MIB=8192 DISPLAY_MODE=gtk
@@ -1212,7 +1198,7 @@ configs/default.env
 
 ### 多开场景下的资源策略
 
-如果你担心多开会卡，推荐直接使用默认的：
+多开场景先保留默认值：
 
 ```bash
 RESOURCE_POLICY_MODE=auto
@@ -1234,7 +1220,7 @@ strict  # 超预算时直接拒绝启动
 ./vm.sh config-set work RESOURCE_RESERVED_CPU_CORES=2 RESOURCE_RESERVED_MEMORY_MIB=4096
 ```
 
-推荐的多开优化流程：
+常用检查流程：
 
 ```bash
 # 1) 先看宿主机预算与已运行实例占用
@@ -1243,7 +1229,7 @@ make doctor
 # 2) 再看某个实例的配置值 / 请求值 / 实际启动值
 ./vm.sh details work
 
-# 3) 最后把推荐值直接写回配置
+# 3) 写回优化值
 ./vm.sh optimize work
 # 或
 ./vm.sh optimize-many all
@@ -1253,7 +1239,7 @@ make doctor
 
 - `make doctor` 会输出宿主机总 CPU / 内存、自动预留预算、已运行实例汇总
 - `vm.sh details` 会显示 `REQUESTED_*` 与 `EFFECTIVE_*`，便于判断是否经常被自动下调
-- `vm.sh optimize` / `vm.sh optimize-many` 适合在批量启动前先统一收紧配置，减少卡顿
+- 批量启动前先跑 `vm.sh optimize` / `vm.sh optimize-many`，可统一收紧配置，减少卡顿
 - `vm.sh up-many` 现在会做累计预算预检，并自动跳过 `strict` 超预算实例
 
 ### 显示行为说明
@@ -1292,7 +1278,7 @@ auto:80 auto:443
 
 | 档位 | 适用场景 |
 | --- | --- |
-| `pc-q35-bios` | 默认通用档位，适合 Android / Linux / Windows |
+| `pc-q35-bios` | 默认通用档位；Android / Linux / Windows 都可用 |
 | `pc-q35-uefi` | 较新的 Linux / Windows 11，更依赖 OVMF |
 | `pc-i440fx-bios` | 兼容较老系统 / 老安装盘 |
 | `pc-i440fx-uefi` | 老平台 + UEFI 组合 |
@@ -1352,7 +1338,7 @@ auto:80 auto:443
 
 以减少复制成本。
 
-如果你执行：
+执行下面命令时：
 
 ```bash
 ./scripts/cleanup-local.sh --disks
@@ -1361,7 +1347,7 @@ auto:80 auto:443
 通常会影响这里的：
 
 - `.andvm/instances/<实例名>/disks/system.img`
-- `.andvm/instances/<实例名>/disks/` 下的其他磁盘文件（如果存在）
+- `.andvm/instances/<实例名>/disks/` 下的其他磁盘文件
 
 但不会删除：
 
@@ -1376,7 +1362,7 @@ auto:80 auto:443
 
 详细版文档可查看：[`docs/cleanup.md`](./docs/cleanup.md)
 
-如果你感觉这个仓库“越来越大”，通常主要来自这些位置：
+仓库体积主要增长点：
 
 - `iso/`：安装镜像、系统镜像、驱动盘、压缩包
 - `.andvm/instances/*/disks/`：实例虚拟磁盘
@@ -1386,7 +1372,7 @@ auto:80 auto:443
 
 ### 清理速查表
 
-| 目标 | 是否保留实例配置 | 推荐做法 |
+| 目标 | 是否保留实例配置 | 做法 |
 | --- | --- | --- |
 | 删除仓库内 uv 环境 | 是 | `./scripts/cleanup-local.sh --uv` |
 | 删除某个实例磁盘 | 是 | `./scripts/cleanup-local.sh --disks <实例名>` |
@@ -1406,13 +1392,13 @@ auto:80 auto:443
 
 ### 保留配置的轻量重置
 
-如果你只是想：
+适用场景：
 
-- 清掉虚拟磁盘
-- 清掉 uv 环境
-- 保留实例配置、命名、端口等信息
+- 清空虚拟磁盘
+- 清理 uv 环境
+- 保留实例配置、命名和端口
 
-可以按下面做：
+命令：
 
 ```bash
 # 先停掉所有实例（即使部分实例本来就没运行也没关系）
@@ -1428,19 +1414,13 @@ auto:80 auto:443
 rm -rf .build
 ```
 
-适用场景：
-
-- 想重新安装 Android / Linux / Windows 到同一个实例名下
-- 想释放磁盘空间，但不想重新配实例配置
-- 想清掉本地开发环境再重建
-
-也可以直接使用：
+脚本入口：
 
 ```bash
 ./scripts/reset-local.sh --light --force-stop
 ```
 
-如果你希望额外清理导出包和快照，也可以执行：
+需要额外清理导出包和快照时：
 
 ```bash
 ./scripts/cleanup-artifacts.sh --exports --snapshots -y
@@ -1448,7 +1428,7 @@ rm -rf .build
 
 ### 接近全新的彻底重置
 
-如果你想让仓库状态尽量接近“刚 clone 下来但还没运行过”，可以在确认不再需要已有运行数据后执行：
+接近 fresh clone 的重置命令：
 
 ```bash
 # 1) 停止所有实例
@@ -1466,12 +1446,12 @@ rm -f iso/*.iso iso/*.img iso/*.qcow2 iso/*.qcow iso/*.raw iso/*.vmdk iso/*.vdi 
 
 说明：
 
-- 这会删除实例运行数据、磁盘、备份、快照、模板、导出包与 GUI 构建产物
-- 默认**不会**删除 `configs/`，因此你的基础配置文件仍保留
-- 如果你连 `configs/instances/*.env` 也删掉，就相当于把命名实例配置也一起清空
+- 这会删除实例运行数据、磁盘、备份、快照、模板、导出包和 GUI 构建产物
+- 默认不会删除 `configs/`，基础配置仍保留
+- 删除 `configs/instances/*.env` 后，命名实例配置也会一起清空
 - 下次重新执行 `sh start.sh` / `./vm.sh create ...` 时，项目会重新创建所需运行目录
 
-也可以直接使用更安全的封装脚本：
+脚本入口：
 
 ```bash
 ./scripts/reset-local.sh --full --force-stop
@@ -1483,115 +1463,37 @@ rm -f iso/*.iso iso/*.img iso/*.qcow2 iso/*.qcow iso/*.raw iso/*.vmdk iso/*.vdi 
 ./scripts/reset-local.sh --full --images --configs --force-stop
 ```
 
-如果你不确定是否应该做“彻底重置”，建议优先做上面的“轻量重置”。
+拿不准时先做“轻量重置”。
 
 ---
 
-## 开源发布准备
+## 开发说明
 
-如果你想把当前项目一键整理成适合上传 GitHub 的公开版本，推荐使用：
-
-```bash
-./scripts/prepare-open-source.sh
-```
-
-或：
-
-```bash
-make prepare-open-source
-```
-
-它会：
-
-- 导出一个干净的公开版副本
-- 自动排除 `.andvm/`、`.build/`、`docs/p/`、`iso/` 下的大镜像等本地内容
-- 保留脚本源码、文档、Qt 工程、`docs/assets/` 展示截图
-- 可选在导出目录内执行 `git init`
-
-常见示例：
-
-```bash
-# 生成公开版副本
-./scripts/prepare-open-source.sh
-
-# 生成副本并初始化 git
-./scripts/prepare-open-source.sh --init-git
-
-# 初始化 git 并绑定 GitHub remote
-./scripts/prepare-open-source.sh --init-git --remote git@github.com:yourname/OmniVM.git
-
-# 初始化 git 并尝试自动提交
-./scripts/prepare-open-source.sh --init-git --commit
-```
-
-更详细说明见：[`docs/open-source.md`](./docs/open-source.md)
-
-### 发布前最终检查
-
-在真正上传 GitHub 前，建议再执行一次：
-
-```bash
-./scripts/check-open-source.sh
-```
-
-或：
-
-```bash
-make check-open-source
-```
-
-它会检查：
-
-- `LICENSE` 是否存在
-- `README.md` / `README.en.md` 是否存在
-- README 标题是否为 `OmniVM`
-- `docs/assets/` 是否存在截图
-- `.gitignore` 是否包含关键忽略规则
-- 当前目录中是否仍存在不适合公开发布的目录（如 `.andvm/`、`.build/`、`docs/p/`、大镜像）
-
-如果你是检查导出的公开版目录，也可以执行：
-
-```bash
-./scripts/check-open-source.sh --path .publish/open-source/<导出目录>
-```
-
----
-
-## 二次开发与贡献建议
-
-如果你准备继续扩展这个项目，推荐优先从以下几个入口读代码：
-
-### 推荐阅读顺序
+读代码顺序：
 
 1. `scripts/common.sh`  
-   负责 QEMU 参数拼装、硬件档位、显示模式、端口转发、磁盘与日志路径等核心逻辑。
+   QEMU 参数拼装、硬件档位、显示模式、端口转发、磁盘和日志路径都在这里。
 2. `vm.sh`  
-   负责实例管理、批量操作、备份、快照、模板、APK 安装、指标读取等高级功能。
+   实例管理、批量操作、备份、快照、模板、APK 安装、指标读取都从这里进。
 3. `scripts/run-*.sh`  
-   负责不同启动模式的具体调用。
+   不同启动模式的具体调用。
 4. `apps/desktop-qt/src/mainwindow.cpp`  
    Qt 桌面端主流程、UI 逻辑、noVNC 集成、日志与状态联动。
 
-### 比较适合继续扩展的方向
+后续方向：
 
-- 接入更多客户机预设与安装镜像模板
-- 增强 QMP 控制能力
-- 增加增量导出、压缩策略与远端分发能力
-- 增强 ARM64 启动链路
-- 为 GUI 增加真正的截图、录屏、导出日志按钮
-- 增加自动化测试与 CI 脚本
+- 更多客户机预设与安装镜像模板
+- 更完整的 QMP 控制能力
+- 增量导出、压缩策略与远端分发
+- ARM64 启动链路
+- GUI 的截图、录屏、导出日志按钮
+- 自动化测试与 CI
 
-### 提交文档时的建议
+文档更新：
 
-- README 中的命令尽量保持与当前脚本一致
-- 新增功能时同步更新：
-  - `README.md`
-  - `README.en.md`
-  - 必要时更新 `iso/README.md`
-- 如果加入新的 GUI 能力，建议同时补：
-  - 一张主界面截图
-  - 一张功能流程图
-  - 一段最短操作路径说明
+- README 里的命令保持和脚本一致
+- 新功能同步更新 `README.md`、`README.en.md`，必要时更新 `iso/README.md`
+- 新增 GUI 功能时，顺手补一张主界面截图、一张流程图和一段最短操作路径
 
 ---
 
@@ -1599,7 +1501,7 @@ make check-open-source
 
 ### 1）提示未找到 QEMU
 
-先执行：
+命令：
 
 ```bash
 make doctor
@@ -1616,7 +1518,7 @@ make doctor
 - `ACCEL_MODE=auto`：自动退回 `tcg`
 - `ACCEL_MODE=kvm`：若不可用会直接报错
 
-如果只是想先跑起来，可改成：
+先跑通时：
 
 ```bash
 ./vm.sh config-set work ACCEL_MODE=tcg
@@ -1630,7 +1532,7 @@ make doctor
 RESOURCE_POLICY_MODE=auto
 ```
 
-你可以先执行：
+先看：
 
 ```bash
 make doctor
@@ -1643,14 +1545,14 @@ make doctor
 - 当前已运行实例汇总
 - 当前实例请求值 vs 实际启动值
 
-如果你希望把推荐值直接固化到配置，而不是每次启动时再自动缩容，可以继续执行：
+写回优化值：
 
 ```bash
 ./vm.sh optimize work
 ./vm.sh optimize-many all
 ```
 
-如果你直接执行：
+批量启动时：
 
 ```bash
 ./vm.sh up-many all
@@ -1658,7 +1560,7 @@ make doctor
 
 CLI 现在也会先做累计预算预检，并把 `strict` 超预算实例自动跳过，避免一口气多开把宿主机拖慢。
 
-如果你希望“宁可不启动，也不要把宿主机拖死”，可以改成：
+要拒绝超卖而不是自动缩容：
 
 ```bash
 ./vm.sh config-set work RESOURCE_POLICY_MODE=strict
@@ -1666,7 +1568,7 @@ CLI 现在也会先做累计预算预检，并把 `strict` 超预算实例自动
 
 ### 4）已经有 `img / qcow2 / raw` 等镜像，怎么直接当系统盘用？
 
-推荐直接使用：
+直接用：
 
 ```bash
 ./vm.sh import-disk myvm ./images/system.qcow2 \
@@ -1679,7 +1581,7 @@ CLI 现在也会先做累计预算预检，并把 `strict` 超预算实例自动
 - `import-disk`：会把镜像导入为实例自己的主系统盘
 - `INSTALL_MEDIA_PATH`：只是把镜像当安装/Live 介质挂载
 
-如果你只是想从现有主盘启动、不再挂载安装介质，也可以额外确认：
+只从现有主盘启动时，再确认：
 
 ```bash
 ./vm.sh config-set myvm INSTALL_MEDIA_PATH=-
@@ -1687,7 +1589,7 @@ CLI 现在也会先做累计预算预检，并把 `strict` 超预算实例自动
 
 ### 5）没有图形桌面时怎么查看画面？
 
-如果没有 `DISPLAY`，脚本会自动改走 VNC。
+没有 `DISPLAY` 时，脚本自动回退到 VNC。
 
 例如 `VNC_DISPLAY=7` 时：
 
@@ -1720,7 +1622,7 @@ CLI 现在也会先做累计预算预检，并把 `strict` 超预算实例自动
 1. 你是否在使用 `DISK_INTERFACE=virtio`
 2. `iso/` 目录里是否存在 `virtio-win*.iso`
 
-如果只是想先快速完成安装，可以先改用：
+先装起来时，可先改用：
 
 ```bash
 DISK_INTERFACE=ide
@@ -1751,7 +1653,7 @@ GUI 会自动回退到：
 
 ### 11）自动下载 ISO 失败
 
-可以手动把镜像放到：
+手动把镜像放到：
 
 ```text
 iso/android-x86_64-9.0-r2.iso
@@ -1763,9 +1665,9 @@ iso/android-x86_64-9.0-r2.iso
 sh start.sh
 ```
 
-### 12）想快速清掉 uv 环境和虚拟磁盘
+### 12）清理 uv 环境和虚拟磁盘
 
-如果只是想回收本地空间、保留实例配置，可以使用：
+用于回收本地空间，同时保留实例配置：
 
 ```bash
 ./scripts/cleanup-local.sh
@@ -1784,21 +1686,21 @@ sh start.sh
 ./scripts/cleanup-local.sh --disks --force-stop android
 ```
 
-如果你是想把实例连同配置一起彻底删除，改用：
+删除整个实例和配置时，改用：
 
 ```bash
 ./vm.sh delete <实例名>
 ```
 
-### 13）想把项目恢复到接近刚 clone 下来的状态
+### 13）把项目恢复到接近刚 clone 的状态
 
-推荐使用：
+常用命令：
 
 ```bash
 ./scripts/reset-local.sh --full --images --configs --force-stop
 ```
 
-它会按你的参数组合，清理：
+按参数不同，会清理：
 
 - `.andvm/`
 - `.build/`
@@ -1806,6 +1708,6 @@ sh start.sh
 - 可选：`iso/` 下大镜像
 - 可选：`configs/instances/*.env`
 
-如果你还想保留命名实例配置，不要加 `--configs`。
+还要保留命名实例配置时，不要加 `--configs`。
 
 ---

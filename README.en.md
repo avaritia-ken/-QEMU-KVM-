@@ -1,7 +1,8 @@
 # OmniVM
 
-> A local **QEMU/KVM** virtual machine manager focused on **Android-x86** by default, while also supporting **Linux / Windows x86_64** guests through custom **ISO / IMG / QCOW2 / RAW / VMDK / VDI / VHD(X)** images.  
-> The project is built around **Shell scripts**, does not depend on Docker, and also includes a **Qt Widgets + Qt WebEngine** desktop manager.
+A local **QEMU/KVM** virtual machine manager centered on **Android-x86**, with support for **Linux / Windows x86_64** guests through **ISO / IMG / QCOW2 / RAW / VMDK / VDI / VHD(X)** images.
+
+The repository is driven by **Shell scripts** and also includes a **Qt Widgets + Qt WebEngine** desktop manager.
 
 **Languages:** [中文](./README.md) | [English](./README.en.md)
 
@@ -10,7 +11,7 @@
 ## Table of Contents
 
 - [Documentation Guide](#documentation-guide)
-- [Project Positioning](#project-positioning)
+- [Overview](#overview)
 - [Key Features](#key-features)
 - [Default Image](#default-image)
 - [Requirements](#requirements)
@@ -21,15 +22,13 @@
 - [Multi-instance CLI Management](#multi-instance-cli-management)
 - [Local cleanup: uv environments and VM disks](#local-cleanup-uv-environments-and-vm-disks)
 - [Linux / Windows Examples](#linux--windows-examples)
-- [Qt Desktop Manager](#qt-desktop-manager)
+- [Qt Desktop](#qt-desktop)
 - [Screenshots](#screenshots)
 - [Screenshot Asset Guide](./docs/screenshots.en.md)
 - [Configuration](#configuration)
 - [Runtime Data Layout](#runtime-data-layout)
 - [Storage cleanup and project reset](#storage-cleanup-and-project-reset)
 - [Detailed cleanup guide](./docs/cleanup.en.md)
-- [Open-source publishing prep](#open-source-publishing-prep)
-- [Open-source publishing guide](./docs/open-source.en.md)
 - [License](./LICENSE)
 - [Development Notes](#development-notes)
 - [FAQ](#faq)
@@ -38,45 +37,43 @@
 
 ## Documentation Guide
 
-Recommended reading order:
+Open by task:
 
-1. **Just want to boot something quickly** → [Quick Start: Default Android-x86](#quick-start-default-android-x86)
-2. **Need multiple instances** → [Multi-instance CLI Management](#multi-instance-cli-management)
-3. **Need Linux / Windows guests** → [Linux / Windows Examples](#linux--windows-examples)
-4. **Prefer a GUI** → [Qt Desktop Manager](#qt-desktop-manager)
-5. **Want to customize or extend the project** → [Configuration](#configuration) and [Development Notes](#development-notes)
-6. **Want the screenshot naming and asset rules** → [`docs/screenshots.en.md`](./docs/screenshots.en.md)
-7. **Need to reclaim space or reset the repo** → [Storage cleanup and project reset](#storage-cleanup-and-project-reset) or [`docs/cleanup.en.md`](./docs/cleanup.en.md)
-8. **Want to publish to GitHub** → [Open-source publishing prep](#open-source-publishing-prep) or [`docs/open-source.en.md`](./docs/open-source.en.md)
+- Default Android-x86: [Quick Start: Default Android-x86](#quick-start-default-android-x86)
+- Multi-instance management: [Multi-instance CLI Management](#multi-instance-cli-management)
+- Linux / Windows guests: [Linux / Windows Examples](#linux--windows-examples)
+- Qt desktop: [Qt Desktop](#qt-desktop)
+- Config and code: [Configuration](#configuration) / [Development Notes](#development-notes)
+- Screenshot rules: [`docs/screenshots.en.md`](./docs/screenshots.en.md)
+- Cleanup and reset: [Storage cleanup and project reset](#storage-cleanup-and-project-reset) / [`docs/cleanup.en.md`](./docs/cleanup.en.md)
 
 ---
 
-## Project Positioning
+## Overview
 
-`OmniVM` is designed for scenarios such as:
+Use:
 
-- Quickly booting Android-x86 VMs on a **Linux host**
-- Managing multiple Android / Linux / Windows guests with one toolset
-- Building a local Android automation / APK testing environment
-- Using a **Qt GUI** while keeping all shell-based workflows available
-- Extending the project with your own scripts and higher-level tooling
+- boot Android-x86 on a **Linux host**
+- manage Android / Linux / Windows guests with one toolset
+- provide a local environment for APK installation, debugging, and automation work
+- offer a **Qt GUI** without removing shell-based workflows
 
-Current assumptions:
+Assumptions:
 
-- The host is **Linux**
-- The main execution target is **x86_64 QEMU** (`qemu-system-x86_64` by default)
-- **KVM** is preferred, with automatic fallback to **TCG**
-- No Docker is used; QEMU is launched directly from host scripts
+- the host is **Linux**
+- the main target is **x86_64 QEMU** (`qemu-system-x86_64`)
+- **KVM** is preferred, with fallback to **TCG**
+- QEMU is launched directly from host scripts, without Docker
 
-> Note: the Qt wizard shows some ARM64-related placeholders, but the actual launch flow is still centered on **x86_64** guests.
+> The Qt wizard shows some ARM64 placeholders, but the current launch path is still centered on **x86_64** guests.
 
 ---
 
 ## Key Features
 
-### Shell / CLI
+### CLI / Shell
 
-- One-command startup: `sh start.sh`
+- Start the default instance: `sh start.sh`
 - Automatic Android-x86 ISO detection and download
 - Automatic virtual disk creation
 - Multiple launch modes: `live / install / run / auto`
@@ -84,7 +81,7 @@ Current assumptions:
 - Backup / restore
 - Snapshot / restore / delete
 - Template (golden image) creation and batch instantiation
-- Local cleanup: remove repo-local uv environments and instance disks in one step
+- Local cleanup: remove repo-local uv environments and instance disks
 - Import an existing disk image as the instance's main system disk (`img / raw / qcow2 / vmdk / vdi / vhd / vhdx`)
 - Export/package an instance as `tar / tar.gz` and import it as a new instance
 - Export supports explicit format and compression-level control
@@ -92,7 +89,7 @@ Current assumptions:
 - Runtime status and metrics inspection
 - In-place configuration updates via `vm.sh config-set`
 
-### VM Capabilities
+### VM
 
 - Guest families: `android`, `linux`, `windows`
 - Hardware profiles:
@@ -108,7 +105,7 @@ Current assumptions:
 - Installation media is not limited to ISO: `img / raw / qcow2 / vmdk / vdi / vhd / vhdx` are also supported
 - Host-aware CPU / memory protection for multi-instance workloads
 
-### Qt Desktop Manager
+### Qt Desktop
 
 - Instance list, search, and filtering
 - Create / import existing disk image / clone / template-based creation
@@ -127,13 +124,13 @@ Current assumptions:
 
 ## Default Image
 
-The default Android installer currently used by the project is:
+Default Android installer:
 
 - File: `iso/android-x86_64-9.0-r2.iso`
 - Source: Android-x86 9.0-r2
 - SHA1: `1cc85b5ed7c830ff71aecf8405c7281a9c995aa0`
 
-Default base config:
+Base config:
 
 - `configs/android-x86.env`
 
@@ -151,10 +148,10 @@ The built-in download script uses the URL and mirror list from that config.
 | --- | --- | --- |
 | `bash` | Yes | All main scripts rely on bash |
 | `qemu-system-x86_64` | Yes | Main hypervisor binary |
-| `qemu-img` | Recommended | Creates `qcow2` disks; if missing, the project falls back to sparse raw disks via `truncate` |
+| `qemu-img` | Common | Creates `qcow2` disks; if missing, the project falls back to sparse raw disks via `truncate` |
 | `make` | Optional | Convenience entry points |
-| `python3` | Recommended / partly required | Used by config editing logic and the GUI's local noVNC static server |
-| `adb` | Recommended for Android workflows | Needed for `vm.sh adb`, APK installation, and Android guest metrics |
+| `python3` | Common / required by some commands | Used by config editing logic and the GUI's local noVNC static server |
+| `adb` | Common for Android workflows | Needed for `vm.sh adb`, APK installation, and Android guest metrics |
 
 ### Optional dependencies
 
@@ -175,7 +172,7 @@ The built-in download script uses the URL and mirror list from that config.
   - `Qt WebEngine`
   - `Qt WebEngineWidgets`
 
-Launch the GUI with:
+Start:
 
 ```bash
 sh gui.sh
@@ -273,20 +270,18 @@ flowchart LR
 
 ### `sh start.sh`
 
-Best for everyday use.
+Default entry point.
 
 ```bash
 sh start.sh
 ```
 
-Behavior:
-
-1. If you pass an argument, it behaves like `./vm.sh up <instance>`
-2. Without an argument, it delegates to `run.sh`
+- with an argument, it behaves like `./vm.sh up <instance>`
+- without an argument, it delegates to `run.sh`
 
 ### `sh run.sh`
 
-Lower-level one-click launcher. It picks config in this order:
+Lower-level launcher for the default instance. Config selection order:
 
 1. `configs/default.env`
 2. If `configs/instances/` contains exactly one `.env`, use that instance
@@ -305,7 +300,7 @@ Main CLI entry point for multi-instance and advanced management.
 
 ### `make`
 
-Common shortcuts:
+Commands:
 
 ```bash
 make doctor
@@ -323,8 +318,6 @@ make gui
 make clean-local
 make clean-artifacts
 make reset-local
-make prepare-open-source
-make check-open-source
 ```
 
 ---
@@ -352,7 +345,7 @@ The script will automatically:
 
 ### 3. Install Android-x86 on first boot
 
-Typical flow:
+Install flow:
 
 1. Select `Installation - Install Android-x86 to harddisk`
 2. Pick the virtual disk / partition
@@ -388,7 +381,7 @@ make status
 
 ## Multi-instance CLI Management
 
-Common commands:
+Commands:
 
 ```bash
 ./vm.sh list
@@ -424,18 +417,18 @@ Common commands:
 
 ### Local cleanup: uv environments and VM disks
 
-If you want to quickly reclaim local development space, use:
+Command:
 
 ```bash
 ./scripts/cleanup-local.sh
 ```
 
-The script is designed for two kinds of cleanup:
+Scope:
 
 - repo-local **uv / Python virtual environment directories**: `.venv` / `venv` / `.uv`
 - instance **virtual disk files** under paths such as `.andvm/instances/<name>/disks/*`
 
-Common examples:
+Commands:
 
 ```bash
 # show help
@@ -458,10 +451,6 @@ Common examples:
 
 # make entry
 make clean-local
-make clean-artifacts
-make reset-local
-make prepare-open-source
-make check-open-source
 ```
 
 Arguments:
@@ -492,24 +481,22 @@ Difference vs `vm.sh delete`:
 - `./vm.sh delete <name>` removes the whole instance directory and config
 - `./scripts/cleanup-local.sh --disks <name>` removes only the disk files and keeps the config
 
-So if you want to wipe a system disk and reinstall, `cleanup-local.sh` is the better fit.  
-If you want to remove the instance completely, use `vm.sh delete` or `vm.sh delete-force`.
+Use `cleanup-local.sh` to wipe a system disk and keep the config.  
+Use `vm.sh delete` or `vm.sh delete-force` to remove the whole instance.
 
 ### Targeted cleanup: images / exports / snapshots
 
-If you mainly want to reclaim space from:
+Cleans:
 
 - large image/archive files under `iso/`
 - exported packages under `.andvm/exports/`
 - snapshot directories under `.andvm/snapshots/`
 
-use:
-
 ```bash
 ./scripts/cleanup-artifacts.sh
 ```
 
-Common examples:
+Commands:
 
 ```bash
 # default: clean iso + exports + snapshots
@@ -523,9 +510,12 @@ Common examples:
 
 # one instance's snapshot directory only
 ./scripts/cleanup-artifacts.sh --snapshots android
+
+# make entry
+make clean-artifacts
 ```
 
-For more detail, see [`docs/cleanup.en.md`](./docs/cleanup.en.md).
+Details: [`docs/cleanup.en.md`](./docs/cleanup.en.md).
 
 Backups / snapshots / templates:
 
@@ -561,7 +551,7 @@ You can also choose the output path explicitly:
 ./vm.sh package work ./release/work-lab.tar
 ```
 
-If you want to control format or compression level explicitly:
+To control format or compression level explicitly:
 
 ```bash
 ./vm.sh export work FORMAT=tar
@@ -657,7 +647,7 @@ Meaning:
 - if it exceeds the safe budget, the launch-time CPU / memory values are reduced automatically
 - the config file is not forcibly rewritten, while runtime metadata stores both requested and effective values
 
-If you want to write the recommended shape back into config files directly, so future multi-instance launches do not need to auto-shrink again, run:
+To write the current suggested values back into config files directly, run:
 
 ```bash
 ./vm.sh optimize work
@@ -682,7 +672,7 @@ In addition, `./vm.sh up-many ...` now performs an **aggregate budget pre-check*
 
 ## Linux / Windows Examples
 
-If your goal is to mount an image as **read-only install/live media**, use:
+Install/live media:
 
 ```bash
 INSTALL_MEDIA_PATH=/path/to/your/image
@@ -690,7 +680,7 @@ INSTALL_MEDIA_PATH=/path/to/your/image
 INSTALL_MEDIA_TYPE=disk
 ```
 
-If your goal is to make an existing image become the instance's **main system disk**, prefer:
+Main system disk:
 
 ```bash
 ./vm.sh import-disk <instance> <disk-image> [KEY=VALUE...]
@@ -727,7 +717,7 @@ For richer guest metrics, install and start `qemu-guest-agent` inside the guest.
 ./vm.sh up ubuntu-cloud
 ```
 
-If you import `qcow2`, `vmdk`, `vhdx`, or similar formats, installing `qemu-img` on the host is strongly recommended so the project can convert them into the instance's own `qcow2` system disk.
+For `qcow2`, `vmdk`, `vhdx`, and similar formats, install `qemu-img` on the host so the project can convert them into the instance's own `qcow2` system disk.
 
 ### Windows example
 
@@ -745,22 +735,22 @@ If you import `qcow2`, `vmdk`, `vhdx`, or similar formats, installing `qemu-img`
 ./vm.sh install win10
 ```
 
-If you prefer VirtIO disks, place `virtio-win*.iso` under `iso/` so the installer can mount the driver ISO automatically.
+For VirtIO disks, place `virtio-win*.iso` under `iso/` so the installer can mount the driver ISO automatically.
 
 ---
 
-## Qt Desktop Manager
+## Qt Desktop
 
-Start it with:
+Start:
 
 ```bash
 sh gui.sh
 ```
 
-> Note: cleanup / reset workflows are currently still best handled through the CLI,
-> such as `./scripts/cleanup-local.sh`, `./scripts/cleanup-artifacts.sh`, and `./scripts/reset-local.sh`.
+> Cleanup / reset still uses the CLI:
+> `./scripts/cleanup-local.sh`, `./scripts/cleanup-artifacts.sh`, `./scripts/reset-local.sh`.
 
-or:
+Or:
 
 ```bash
 make gui
@@ -772,7 +762,7 @@ Build output:
 .build/desktop-qt/
 ```
 
-Main capabilities:
+Covers:
 
 - instance list / search / filters
 - create / import disk image / clone / template workflows
@@ -785,7 +775,7 @@ Main capabilities:
 - suspend / resume / stop / delete
 - config editing
 - the GUI config area now shows host budget, predicted launch shape, and oversubscription risk
-- an **Optimize resources** button can write recommended CPU / memory values back into the instance config
+- an **Optimize resources** button can write calculated CPU / memory values back into the instance config
 - single-instance launches prompt for resource-risk confirmation, and batch starts now run an aggregate budget pre-check first
 - high-risk launches are warned in advance; strict mode blocks them directly
 - runtime status page, launcher log, serial log
@@ -793,9 +783,9 @@ Main capabilities:
 - APK installation
 - Chinese / English UI toggle
 
-### Operations not currently exposed directly in the GUI
+### CLI-first operations
 
-The GUI is currently focused on **instance management and runtime control**. These tasks are still better handled from the CLI:
+Still CLI:
 
 - repo-level cleanup / reset:
   - `./scripts/cleanup-local.sh`
@@ -807,10 +797,10 @@ The GUI is currently focused on **instance management and runtime control**. The
   - `make download`
 - resetting the repository close to a fresh clone
 
-In short:
+Scope split:
 
-- **create / start / stop / configure / backup / snapshot / template / import/export instance packages** → GUI is a good fit
-- **repo maintenance / space cleanup / full reset** → CLI is still the better fit
+- GUI: create / start / stop / configure / backup / snapshot / template / import/export instance packages
+- CLI: repo maintenance / space cleanup / full reset
 
 ### Embedded console behavior
 
@@ -820,7 +810,7 @@ The GUI tries this order:
 2. expose QEMU via VNC WebSocket
 3. render it inside Qt using **noVNC + Qt WebEngine**
 
-If that fails, it falls back to:
+Fallback:
 
 - the native QEMU window
 - or a log/status-only view
@@ -997,7 +987,7 @@ By default:
 ./vm.sh config-set work INSTALL_MEDIA_TYPE=disk
 ```
 
-If you do not want any installer media mounted at boot time, set:
+To boot without installer media mounted, set:
 
 ```bash
 ./vm.sh config-set work INSTALL_MEDIA_PATH=-
@@ -1009,9 +999,9 @@ Equivalent values also include:
 - `off`
 - `disabled`
 
-If you want an existing disk image to become the instance's main system disk, prefer `./vm.sh import-disk ...` instead of only setting `INSTALL_MEDIA_PATH`.
+For a main-disk import, use `./vm.sh import-disk ...` instead of only setting `INSTALL_MEDIA_PATH`.
 
-Update config through CLI:
+CLI config update:
 
 ```bash
 ./vm.sh config-set work CPU_CORES=6 MEMORY_MIB=8192 DISPLAY_MODE=gtk
@@ -1019,7 +1009,7 @@ Update config through CLI:
 
 ### Resource policy for multi-instance setups
 
-If you are worried about host lag when multiple VMs run at once, keep:
+For multi-instance runs, start with:
 
 ```bash
 RESOURCE_POLICY_MODE=auto
@@ -1034,14 +1024,14 @@ auto    # reduce launch-time CPU/memory when over budget
 strict  # refuse to start when over budget
 ```
 
-Examples:
+Commands:
 
 ```bash
 ./vm.sh config-set work RESOURCE_POLICY_MODE=strict
 ./vm.sh config-set work RESOURCE_RESERVED_CPU_CORES=2 RESOURCE_RESERVED_MEMORY_MIB=4096
 ```
 
-Recommended workflow before launching many instances:
+Common check flow before launching many instances:
 
 ```bash
 # 1) inspect host budget and current running usage
@@ -1050,13 +1040,13 @@ make doctor
 # 2) inspect one instance's configured/requested/effective values
 ./vm.sh details work
 
-# 3) write back recommended values
+# 3) write back calculated values
 ./vm.sh optimize work
 # or
 ./vm.sh optimize-many all
 ```
 
-In practice:
+Checks:
 
 - `make doctor` shows total host CPU / memory, reserved host budget, and running-instance totals
 - `vm.sh details` exposes `REQUESTED_*` and `EFFECTIVE_*`, making repeated auto-downscaling easy to spot
@@ -1125,7 +1115,7 @@ It does not remove:
 
 For a more detailed walkthrough, see [`docs/cleanup.en.md`](./docs/cleanup.en.md).
 
-If this repository starts to feel "too large", the biggest space consumers are usually:
+Main space consumers:
 
 - `iso/` — installer ISOs, guest images, driver media, downloaded archives
 - `.andvm/instances/*/disks/` — instance virtual disks
@@ -1135,7 +1125,7 @@ If this repository starts to feel "too large", the biggest space consumers are u
 
 ### Cleanup quick reference
 
-| Goal | Keep instance configs? | Recommended action |
+| Goal | Keep instance configs? | Action |
 | --- | --- | --- |
 | Remove repo-local uv environments | Yes | `./scripts/cleanup-local.sh --uv` |
 | Remove one instance disk | Yes | `./scripts/cleanup-local.sh --disks <instance>` |
@@ -1155,13 +1145,11 @@ If this repository starts to feel "too large", the biggest space consumers are u
 
 ### Lightweight reset while keeping configs
 
-If you only want to:
+Use:
 
 - wipe virtual disks
 - remove uv environments
 - keep instance names, configs, and port assignments
-
-use this flow:
 
 ```bash
 # stop all instances first
@@ -1177,19 +1165,13 @@ use this flow:
 rm -rf .build
 ```
 
-Useful when:
-
-- you want to reinstall Android / Linux / Windows into the same logical instance
-- you want to reclaim disk space without rewriting configs
-- you want to rebuild the local development environment from scratch
-
-You can also use the wrapper script directly:
+Wrapper script:
 
 ```bash
 ./scripts/reset-local.sh --light --force-stop
 ```
 
-If you also want to clear exported packages and snapshots:
+Extra cleanup for exports and snapshots:
 
 ```bash
 ./scripts/cleanup-artifacts.sh --exports --snapshots -y
@@ -1197,7 +1179,7 @@ If you also want to clear exported packages and snapshots:
 
 ### Near-fresh full reset
 
-If you want the repository to be as close as possible to a fresh clone, and you are sure you no longer need current runtime data:
+Near-fresh reset:
 
 ```bash
 # 1) stop all instances
@@ -1217,10 +1199,10 @@ Notes:
 
 - this removes runtime data, disks, backups, snapshots, templates, exports, and GUI build output
 - it does **not** delete `configs/` by default
-- if you also remove `configs/instances/*.env`, named-instance configs are gone too
+- removing `configs/instances/*.env` also removes named-instance configs
 - the next `sh start.sh` or `./vm.sh create ...` run will recreate the required runtime directories
 
-You can also use the safer wrapper:
+Wrapper script:
 
 ```bash
 ./scripts/reset-local.sh --full --force-stop
@@ -1232,97 +1214,33 @@ You can also use the safer wrapper:
 ./scripts/reset-local.sh --full --images --configs --force-stop
 ```
 
-If you are not sure whether you need a full reset, start with the lightweight reset first.
-
----
-
-## Open-source publishing prep
-
-If you want a one-command way to prepare this project for GitHub publishing, use:
-
-```bash
-./scripts/prepare-open-source.sh
-```
-
-or:
-
-```bash
-make prepare-open-source
-```
-
-It will:
-
-- export a clean public-ready copy
-- automatically exclude `.andvm/`, `.build/`, `docs/p/`, and large local media under `iso/`
-- keep the scripts, docs, Qt project, and presentation screenshots under `docs/assets/`
-- optionally initialize git inside the exported directory
-
-Common examples:
-
-```bash
-# generate a clean public snapshot
-./scripts/prepare-open-source.sh
-
-# generate it and initialize git
-./scripts/prepare-open-source.sh --init-git
-
-# initialize git and bind a GitHub remote
-./scripts/prepare-open-source.sh --init-git --remote git@github.com:yourname/OmniVM.git
-
-# initialize git and try to create the first commit
-./scripts/prepare-open-source.sh --init-git --commit
-```
-
-For more detail, see [`docs/open-source.en.md`](./docs/open-source.en.md).
-
-### Final pre-publish check
-
-Before you actually push to GitHub, it is recommended to run:
-
-```bash
-./scripts/check-open-source.sh
-```
-
-or:
-
-```bash
-make check-open-source
-```
-
-It checks:
-
-- whether `LICENSE` exists
-- whether `README.md` / `README.en.md` exist
-- whether the README title is `OmniVM`
-- whether screenshots exist under `docs/assets/`
-- whether `.gitignore` contains key ignore rules
-- whether the current directory still contains content that is usually not suitable for public publishing (such as `.andvm/`, `.build/`, `docs/p/`, and large images)
-
-If you want to validate an exported public snapshot, you can also run:
-
-```bash
-./scripts/check-open-source.sh --path .publish/open-source/<export-dir>
-```
+If unsure, start with the lightweight reset.
 
 ---
 
 ## Development Notes
 
-Recommended reading order for contributors:
+Read the code in this order:
 
-1. `scripts/common.sh` — QEMU argument composition, hardware profiles, display, networking, runtime paths
-2. `vm.sh` — instance lifecycle, backup, snapshot, template, APK installation, metrics
-3. `scripts/run-*.sh` — concrete launch flows
-4. `apps/desktop-qt/src/mainwindow.cpp` — Qt GUI logic and noVNC integration
+1. `scripts/common.sh` - QEMU arguments, hardware profiles, display, networking, runtime paths
+2. `vm.sh` - instance lifecycle, backup, snapshot, template, APK installation, metrics
+3. `scripts/run-*.sh` - concrete launch flows
+4. `apps/desktop-qt/src/mainwindow.cpp` - Qt GUI logic and noVNC integration
 
-Good extension directions:
+Extension areas:
 
 - more guest presets and installer-media templates
 - stronger QMP integration
-- incremental export, compression-policy, and remote distribution workflows
+- incremental export, compression policy, and remote distribution workflows
 - ARM64 launch support
-- screenshot / recording / log export from GUI
-- automated tests and CI scripts
+- screenshot / recording / log export from the GUI
+- automated tests and CI
+
+Doc updates:
+
+- keep commands in sync with the scripts
+- update `README.md`, `README.en.md`, and `iso/README.md` when needed
+- for new GUI features, add a screenshot, a flow diagram, and a short usage path
 
 ---
 
@@ -1368,22 +1286,22 @@ to inspect:
 - totals already used by running instances
 - requested vs effective CPU / memory for the current launch
 
-If you want to persist the recommended values into the config instead of relying on launch-time auto-scaling every time, run:
+To write the current suggested values back into the config, run:
 
 ```bash
 ./vm.sh optimize work
 ./vm.sh optimize-many all
 ```
 
-If you run:
+Batch launch:
 
 ```bash
 ./vm.sh up-many all
 ```
 
-the CLI now performs an aggregate budget pre-check first and automatically skips `strict` over-budget instances, reducing the risk of making the host lag with a sudden batch launch.
+The CLI now performs an aggregate budget pre-check first and automatically skips `strict` over-budget instances, reducing the risk of making the host lag with a sudden batch launch.
 
-If you want the project to refuse oversubscription instead of auto-scaling, use:
+Strict mode:
 
 ```bash
 ./vm.sh config-set work RESOURCE_POLICY_MODE=strict
@@ -1391,7 +1309,7 @@ If you want the project to refuse oversubscription instead of auto-scaling, use:
 
 ### Q: I already have an `img` / `qcow2` / `raw` file. How do I use it as the main system disk?
 
-Prefer:
+Command:
 
 ```bash
 ./vm.sh import-disk myvm ./images/system.qcow2 \
@@ -1404,7 +1322,7 @@ This is different from only setting `INSTALL_MEDIA_PATH=...`:
 - `import-disk` imports the image as the instance's own main system disk
 - `INSTALL_MEDIA_PATH` only mounts the image as installation/live media
 
-If you only want to boot from the existing main disk and stop mounting installer media, also make sure:
+To boot only from the imported disk, also set:
 
 ```bash
 ./vm.sh config-set myvm INSTALL_MEDIA_PATH=-
@@ -1445,7 +1363,7 @@ Usually this means either:
 1. you are using `DISK_INTERFACE=virtio`
 2. the VirtIO driver ISO is missing
 
-If you want the simplest path first, use:
+Simplest path:
 
 ```bash
 DISK_INTERFACE=ide
@@ -1453,7 +1371,7 @@ DISK_INTERFACE=ide
 
 ### Q: The GUI embedded console failed
 
-That does not always mean the VM failed to start. Common causes:
+The VM may still be running. Common causes:
 
 - noVNC assets were not found
 - the local static server could not bind a port
@@ -1462,15 +1380,15 @@ That does not always mean the VM failed to start. Common causes:
 
 The GUI should fall back to the native QEMU window or to log/status mode.
 
-### Q: How do I quickly clean uv environments and VM disks?
+### Q: How do I clean uv environments and VM disks?
 
-If you only want to reclaim local space while keeping instance configs, use:
+Keep configs, reclaim space:
 
 ```bash
 ./scripts/cleanup-local.sh
 ```
 
-Common patterns:
+Commands:
 
 ```bash
 # uv envs only
@@ -1483,7 +1401,7 @@ Common patterns:
 ./scripts/cleanup-local.sh --disks --force-stop android
 ```
 
-If you want to remove the whole instance including its config, use:
+Remove the whole instance:
 
 ```bash
 ./vm.sh delete <instance>
@@ -1491,7 +1409,7 @@ If you want to remove the whole instance including its config, use:
 
 ### Q: How do I reset the repo close to a fresh clone?
 
-Recommended:
+Command:
 
 ```bash
 ./scripts/reset-local.sh --full --images --configs --force-stop
@@ -1505,4 +1423,4 @@ Depending on the flags, this can remove:
 - optionally large files under `iso/`
 - optionally `configs/instances/*.env`
 
-If you still want to keep named-instance configs, do not add `--configs`.
+Skip `--configs` to keep named-instance configs.

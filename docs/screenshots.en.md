@@ -2,42 +2,31 @@
 
 > Language: [中文](./screenshots.md) | **English**
 
-This document standardizes OmniVM screenshot assets used in the README and related docs, including:
-
-1. where screenshots are stored
-2. naming conventions
-3. the current screenshot inventory
-4. the recommended maintenance workflow for future updates
+Scope: screenshot directories, naming rules, and update flow.
 
 ---
 
-## 1. Directory conventions
-
-Screenshots are split into two groups:
+## 1. Directories
 
 ### `docs/assets/`
 
-Release-ready screenshots used directly in README files and documentation.
-
-Characteristics:
+Stores screenshots used directly in the README and docs.
 
 - stable filenames
-- intended for presentation
-- should keep a consistent display order
+- presentation-ready output
+- keep the order aligned with the README when possible
 
 ### `docs/p/`
 
-Raw screenshots kept for reference.
+Stores raw screenshots.
 
-Characteristics:
-
-- preserves source captures
-- makes recropping / recompression / replacement easier later
-- maps one-to-one to release-ready screenshots
+- keeps the original captures
+- makes recropping, recompression, and replacement easier
+- maps one-to-one to the release-ready screenshots
 
 ---
 
-## 2. Naming conventions
+## 2. Naming rules
 
 ### 2.1 Release-ready screenshots
 
@@ -69,13 +58,13 @@ docs/p/omnivm-qt-01-overview-raw.png
 docs/p/omnivm-qt-02-actions-menu-raw.png
 ```
 
-### 2.3 Naming guidance
+### 2.3 Field meanings
 
 - `omnivm`: project prefix
-- `qt`: the screenshot comes from the Qt desktop app
-- `<index>`: fixed two-digit display order used by the README
+- `qt`: screenshot from the Qt desktop app
+- `<index>`: fixed two-digit order used in the README
 - `<scene>`: short stable English slug such as `overview` or `actions-menu`
-- `raw`: marks the original source capture
+- `raw`: original capture
 
 ---
 
@@ -91,13 +80,13 @@ docs/p/omnivm-qt-02-actions-menu-raw.png
 
 ---
 
-## 4. Recommended maintenance workflow
+## 4. Update flow
 
-When adding or replacing screenshots, the recommended process is:
+When adding or replacing screenshots:
 
 1. put the raw capture into `docs/p/`
 2. rename it using the standard pattern
-3. crop / compress / export a presentation version into `docs/assets/` if needed
+3. place the cropped / compressed presentation version into `docs/assets/` if needed
 4. update:
    - `README.md`
    - `README.en.md`
@@ -106,20 +95,16 @@ When adding or replacing screenshots, the recommended process is:
 
 ---
 
-## 5. Rules for future additions
+## 5. Rules for changes
 
 ### Replacing an existing scene
-
-If you are only replacing one existing screenshot:
 
 - keep the same index
 - keep the same scene slug
 
-This makes README references and historical organization more stable.
+That keeps README links stable.
 
 ### Adding a new scene
-
-If you are introducing a new screenshot category:
 
 - use the next available index
 - keep the scene slug short and stable
@@ -135,12 +120,12 @@ docs/p/omnivm-qt-06-settings-raw.png
 
 ## 6. Relationship to the README
 
-The README should keep only the most useful screenshots for project-level preview.
+README keeps only the core screenshots.
 
-This document is meant to maintain:
+This guide keeps:
 
-- the fuller screenshot inventory
+- the full screenshot inventory
 - naming rules
-- future update conventions
+- update rules
 
-If the screenshot set grows further, prefer expanding this file while keeping the README focused on the most important visuals.
+As the screenshot set grows, expand this guide and keep the README short.

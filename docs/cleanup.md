@@ -2,33 +2,26 @@
 
 > 语言：**中文** | [English](./cleanup.en.md)
 
-本文档聚焦两个问题：
-
-1. **这个项目为什么会越来越大**
-2. **如何安全地清理、重置、回收空间**
+内容：空间占用、清理命令、重置前检查。
 
 ---
 
-## 1. 什么最占空间
-
-通常主要来自下面几类目录 / 文件：
+## 1. 主要占空间的位置
 
 ### `iso/`
 
-这里通常存放：
+这里通常放：
 
 - Android / Linux / Windows 安装 ISO
 - 已下载的 IMG / QCOW2 / VMDK / VHDX
 - 驱动盘
 - 压缩包（如 `.zip`）
 
-这些文件经常会有 **几百 MB 到几 GB**。
+这类文件通常是几百 MB 到几 GB。
 
 ### `.andvm/instances/*/disks/`
 
-这里是实例的虚拟磁盘。
-
-例如：
+这里是实例虚拟磁盘，例如：
 
 ```text
 .andvm/instances/android/disks/system.img
@@ -36,18 +29,16 @@
 
 ### `.andvm/backups/` / `.andvm/snapshots/` / `.andvm/templates/` / `.andvm/exports/`
 
-这些目录可能包含：
+这里会累计：
 
 - 备份
 - 快照
 - 模板（金盘）
 - 导出包
 
-如果长期使用，它们累计会非常大。
-
 ### `.build/`
 
-Qt 桌面端的构建产物。
+Qt 桌面端构建产物。
 
 ### `.venv` / `venv` / `.uv`
 
@@ -55,16 +46,16 @@ Qt 桌面端的构建产物。
 
 ---
 
-## 2. 先分清“看起来大”和“实际占用大”
+## 2. 先看真实占用
 
 虚拟磁盘经常是 **稀疏文件（sparse file）**。
 
-这意味着：
+所以：
 
-- `ls -lh` 看起来可能是 `16G`
-- 但 `du -sh` 实际占用可能远小于这个值
+- `ls -lh` 看到的大小可能是 `16G`
+- `du -sh` 看到的实际占用可能小很多
 
-建议配合查看：
+常用命令：
 
 ```bash
 # 看实际占用
@@ -82,13 +73,9 @@ find . -type f -printf '%s %p\n' | sort -nr | head -30
 
 ---
 
-## 3. 推荐使用的脚本
-
-本仓库现在提供两个本地清理脚本：
+## 3. 清理脚本
 
 ### 3.1 `cleanup-local.sh`
-
-适合 **局部清理**。
 
 用途：
 
@@ -114,12 +101,10 @@ find . -type f -printf '%s %p\n' | sort -nr | head -30
 
 ### 3.2 `reset-local.sh`
 
-适合 **整体重置**。
-
 用途：
 
-- 做“轻量重置”
-- 做“接近全新的彻底重置”
+- 做轻量重置
+- 做接近全新的彻底重置
 
 示例：
 
@@ -138,8 +123,6 @@ find . -type f -printf '%s %p\n' | sort -nr | head -30
 ```
 
 ### 3.3 `cleanup-artifacts.sh`
-
-适合 **定向清理安装镜像、导出包、快照目录**。
 
 用途：
 
@@ -168,21 +151,21 @@ find . -type f -printf '%s %p\n' | sort -nr | head -30
 
 ---
 
-## 4. `cleanup-local.sh` 和 `reset-local.sh` 的区别
+## 4. 脚本区别
 
-| 工具 | 适合场景 | 默认删除内容 | 是否保留实例配置 |
+| 工具 | 用途 | 默认删除内容 | 是否保留实例配置 |
 | --- | --- | --- | --- |
 | `cleanup-local.sh` | 局部回收空间 | uv 环境、实例磁盘 | 是 |
 | `cleanup-artifacts.sh` | 清理镜像 / 导出包 / 快照 | `iso/`、`.andvm/exports/`、`.andvm/snapshots/` | 是 |
 | `reset-local.sh --light` | 轻量重置 | uv 环境、实例磁盘、`.build` | 是 |
 | `reset-local.sh --full` | 全量重置运行数据 | uv 环境、`.andvm`、`.build` | 是 |
-| `reset-local.sh --full --configs` | 连命名实例配置也重置 | uv 环境、`.andvm`、`.build`、`configs/instances/*.env` | 否（命名实例） |
+| `reset-local.sh --full --configs` | 连命名实例配置一起重置 | uv 环境、`.andvm`、`.build`、`configs/instances/*.env` | 否（命名实例） |
 
 ---
 
-## 5. 推荐工作流
+## 5. 常见用法
 
-### 5.1 只想腾空间，不想丢配置
+### 5.1 腾空间，但保留配置
 
 ```bash
 ./vm.sh stop-many all || true
@@ -192,28 +175,28 @@ find . -type f -printf '%s %p\n' | sort -nr | head -30
 rm -rf .build
 ```
 
-适合：
+适用：
 
-- 想重新装系统
-- 想释放磁盘
-- 想保留实例名、端口、配置
+- 重新装系统
+- 释放磁盘空间
+- 保留实例名、端口、配置
 
-### 5.2 想把仓库恢复到接近刚拉下来的状态
+### 5.2 回到接近刚拉下来的状态
 
 ```bash
 ./scripts/reset-local.sh --full --images --configs --force-stop
 ```
 
-适合：
+适用：
 
-- 本地实验很多，想一键清空
-- 不再保留已有实例与镜像
+- 本地实验很多，需要清空
+- 不再保留已有实例和镜像
 
 ---
 
 ## 6. 和 `vm.sh delete` 的区别
 
-`vm.sh delete` / `delete-force` 是 **删除实例本身**。
+`vm.sh delete` / `delete-force` 删除的是 **实例本身**。
 
 例如：
 
@@ -236,37 +219,35 @@ rm -rf .build
 
 - 该实例的磁盘文件
 
-因此：
+结论：
 
-- 想彻底删掉实例：用 `vm.sh delete`
-- 想保留配置、只清空磁盘：用 `cleanup-local.sh`
+- 删除整个实例：用 `vm.sh delete`
+- 保留配置，只清空磁盘：用 `cleanup-local.sh`
 
 ---
 
-## 7. 当前 GUI 状态
+## 7. GUI 的范围
 
-目前推荐通过 **CLI** 做清理 / 重置：
+清理 / 重置 目前仍走 CLI：
 
 - `./scripts/cleanup-local.sh`
 - `./scripts/cleanup-artifacts.sh`
 - `./scripts/reset-local.sh`
 
-GUI 当前更适合：
+GUI 负责：
 
 - 创建 / 启动 / 停止实例
-- 配置实例
-- 查看状态 / 日志 / 嵌入控制区
-
-也就是说，**清理 / 重置目前仍以 CLI 为主**。
+- 修改配置
+- 查看状态、日志、嵌入控制区
 
 ---
 
-## 8. 安全建议
+## 8. 操作前检查
 
 - 删除前先看脚本输出的“计划删除”列表
-- 不确定时，先用 `cleanup-local.sh` / `cleanup-artifacts.sh`，再考虑 `reset-local.sh`
-- `--full --images --configs` 属于高影响操作，执行前请确认镜像和配置确实不再需要
-- 如果你仍希望保留命名实例配置，不要给 `reset-local.sh --full` 加 `--configs`
+- 拿不准时，先用 `cleanup-local.sh` / `cleanup-artifacts.sh`
+- `--full --images --configs` 影响最大，确认镜像和配置都不再需要再执行
+- 要保留命名实例配置时，不要给 `reset-local.sh --full` 加 `--configs`
 
 ---
 

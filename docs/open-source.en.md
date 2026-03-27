@@ -1,36 +1,34 @@
 # Open Source Publishing Guide
 
-> Language: [中文](./open-source.md) | **English**
+> Language: **English**
 
-This document explains how to prepare the project for publishing to GitHub as a clean public repository.
+Scope: export steps and pre-push checks.
 
 ---
 
-## 1. Recommended approach
-
-Use:
+## 1. Export command
 
 ```bash
 ./scripts/prepare-open-source.sh
 ```
 
-It generates a **clean public snapshot** under:
+Default output directory:
 
 ```text
 .publish/open-source/<project>-public-<timestamp>/
 ```
 
-This is useful for:
+Use:
 
 - publishing to GitHub
-- creating a new public repository
-- avoiding accidental upload of runtime data, build artifacts, and large local images
+- creating a separate public repository
+- leaving runtime data, build output, and large local media out of the upload
 
 ---
 
-## 2. What it excludes
+## 2. Default exclusions
 
-By default, it excludes content that is usually not suitable for direct public upload:
+The export skips:
 
 - `.andvm/`
 - `.build/`
@@ -43,37 +41,37 @@ By default, it excludes content that is usually not suitable for direct public u
 - `apps/desktop/dist`
 - `apps/desktop/src-tauri/target`
 
-This usually leaves:
+Usually keeps:
 
 - script source code
 - the Qt project
 - documentation
-- presentation-ready screenshots under `docs/assets/`
+- presentation screenshots under `docs/assets/`
 - config templates
 
 ---
 
-## 3. Common usage
+## 3. Common commands
 
-### 3.1 Generate a clean public snapshot
+### Generate a public snapshot
 
 ```bash
 ./scripts/prepare-open-source.sh
 ```
 
-### 3.2 Set the exported public project name
+### Set the exported project name
 
 ```bash
 ./scripts/prepare-open-source.sh --name OmniVM
 ```
 
-### 3.3 Initialize git in the exported directory
+### Initialize git in the exported directory
 
 ```bash
 ./scripts/prepare-open-source.sh --init-git
 ```
 
-### 3.4 Initialize git and add your GitHub remote
+### Initialize git and add a GitHub remote
 
 ```bash
 ./scripts/prepare-open-source.sh \
@@ -81,43 +79,43 @@ This usually leaves:
   --remote git@github.com:yourname/OmniVM.git
 ```
 
-### 3.5 Initialize git and try to create an initial commit
+### Initialize git and try to create the first commit
 
 ```bash
 ./scripts/prepare-open-source.sh --init-git --commit
 ```
 
-> If your machine does not have `git user.name` / `git user.email` configured, the script will skip the automatic commit and warn you.
+If `git user.name` / `git user.email` is missing, the script skips the automatic commit.
 
 ---
 
-## 4. Extra file added to the export
+## 4. Extra file in the export
 
-The script also creates:
+Also creates:
 
 ```text
 OPEN_SOURCE_CHECKLIST.md
 ```
 
-This reminds you to check:
+Checklist items:
 
-- the LICENSE
-- the README title
+- `LICENSE`
+- README title
 - `.gitignore`
 - screenshots
-- the remote URL
+- remote URL
 
 ---
 
-## 5. Recommended GitHub flow
+## 5. Typical GitHub flow
 
-If the script generated:
+Example export dir:
 
 ```text
 .publish/open-source/OmniVM-public-20260327-100000/
 ```
 
-then the usual next steps are:
+Next steps:
 
 ```bash
 cd .publish/open-source/OmniVM-public-20260327-100000
@@ -129,32 +127,32 @@ git push -u origin main
 
 ## 6. What to review before publishing
 
-### Must review
+Check:
 
 - `README.md`
 - `README.en.md`
 - `docs/assets/`
 - `.gitignore`
 
-### Strongly recommended
+Also check:
 
-- add a `LICENSE`
-- confirm the project title, repository name, and screenshot naming are consistent
-- confirm no runtime data or large private binaries were included
+- a `LICENSE` exists
+- repository name, project title, and screenshot naming are consistent
+- runtime data and large private binaries were not included
 
 ---
 
-## 7. Relationship to the current working directory
+## 7. Working-directory behavior
 
-`prepare-open-source.sh` does **not** directly convert your current working directory into the public repository.
+`prepare-open-source.sh` does not convert the current working directory into the public repo.
 
-Instead, it:
+Behavior:
 
 - uses the current repo as the source
-- creates a separate public-ready copy
-- optionally initializes git inside that exported directory
+- creates a separate public copy
+- optionally initializes git in that exported directory
 
-This is safer and better for repeated attempts.
+That makes repeated export attempts easier and safer.
 
 ---
 
@@ -166,25 +164,24 @@ This is safer and better for repeated attempts.
 - Cleanup guide: [`./cleanup.en.md`](./cleanup.en.md)
 - Publishing script: [`../scripts/prepare-open-source.sh`](../scripts/prepare-open-source.sh)
 
-## 9. Final pre-publish check
+---
 
-Recommended:
+## 9. Final check
 
 ```bash
 ./scripts/check-open-source.sh
 ```
 
-If you want to validate an exported public snapshot, you can also run:
+Check a snapshot directly:
 
 ```bash
 ./scripts/check-open-source.sh --path .publish/open-source/<export-dir>
 ```
 
-It helps catch:
+Checks:
 
 - missing `LICENSE`
 - README titles not unified to `OmniVM`
 - missing screenshot assets
 - incomplete `.gitignore` rules
 - leftover runtime directories or large local media
-
