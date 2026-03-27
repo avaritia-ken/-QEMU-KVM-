@@ -1,0 +1,42 @@
+# Runtime / VM data
+/.andvm
+/.build
+/.cache
+/.publish
+
+# Local config
+/configs/default.env
+/configs/instances/*.env
+
+# IDE / editor
+/.idea
+/.vscode
+
+# Rust / build
+/target
+/apps/desktop/node_modules
+/apps/desktop/dist
+/apps/desktop/src-tauri/target
+
+# Raw screenshots
+/docs/p
+
+# Large local install media
+/iso/.android-emulator
+/iso/.android-user
+/iso/*.iso
+/iso/*.img
+/iso/*.qcow2
+/iso/*.qcow
+/iso/*.raw
+/iso/*.vmdk
+/iso/*.vdi
+/iso/*.vhd
+/iso/*.vhdx
+/iso/*.zip
+/iso/*.7z
+/iso/*.xz
+/iso/*.gz
+
+# Logs
+*.log
